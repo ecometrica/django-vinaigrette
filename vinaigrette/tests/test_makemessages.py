@@ -1,8 +1,13 @@
 import polib
 import os
+from unittest.mock import patch
 
+import vinaigrette
+from django.contrib.auth.models import Permission
 from django.core import management
+from django.db import models
 from django.test import TestCase
+from django.test.utils import isolate_apps
 from django.utils import translation
 
 
@@ -36,6 +41,29 @@ class TestVinaigretteMakemessages(TestCase):
         }
         actual = {poentry.msgid: poentry.occurrences for poentry in pofile}
         self.assertDictContainsSubset(expected, actual)
+
+    @isolate_apps()
+    @patch.dict(vinaigrette._REGISTRY)
+    def test_manager_select_related(self):
+        included, excluded = Permission.objects.order_by('pk')[:2]
+
+        class PermissionManager(models.Manager):
+            def get_queryset(self):
+                return super().get_queryset().select_related('content_type').filter(pk=included.pk)
+
+        class TranslatedPermission(Permission):
+            objects = PermissionManager()
+
+            class Meta:
+                proxy = True
+                app_label = 'dressings'
+
+        vinaigrette.register(TranslatedPermission, ('name',))
+
+        management.call_command('makemessages', locale=('fr',))
+        pofile = polib.pofile(self.popath)
+        self.assertIsNotNone(pofile.find(included.name))
+        self.assertIsNone(pofile.find(excluded.name))
 
     def test_same_result_after_compilemessages(self):
         """

@@ -109,6 +109,8 @@ class Command(django_makemessages.Command):
                 manager = reg['manager'] if reg['manager'] else model._default_manager
                 qs = manager.filter(reg['restrict_to']) if reg['restrict_to'] else manager.all()
 
+                # A manager may select related fields that only() will defer.
+                qs = qs.select_related(None)
                 for instance in qs.order_by('pk').only('pk', *query_fields):
                     try:
                         idnum = int(instance.pk)
