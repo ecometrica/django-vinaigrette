@@ -124,8 +124,9 @@ class Command(django_makemessages.Command):
                         val = instance.untranslated(field)
 
                         context = contexts.get(field, None)
-                        if val and val not in strings_seen:
-                            strings_seen.add(val)
+                        message = (context, val)
+                        if val and message not in strings_seen:
+                            strings_seen.add(message)
                             sources.append('%s/%s:%s' % (modelname, field, idnum))
                             if context:
                                 line = u'pgettext(%r, %r)\n' % (context, val.replace('\r', '').replace('%', '%%'))
